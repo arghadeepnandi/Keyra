@@ -34,6 +34,8 @@ Register, generate a key, and start building — that's the whole flow.
 - 📊 **Usage Tracking** — Per-key, per-API call monitoring
 
 The platform handles authentication, quota enforcement, and request routing so developers can focus on building instead of managing API infrastructure.
+<img width="1893" height="867" alt="image" src="https://github.com/user-attachments/assets/41d96955-2508-41d0-9f8e-720f12d6e433" />
+
 
 ## ✨ Features
 
