@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 100" width="320" height="100">
+  <g transform="translate(10, 5)">
+    <!-- Antenna Traces & Nodes -->
+    <path d="M 36 24 V 8" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="36" cy="6" r="5" fill="#FFFFFF" />
+
+    <path d="M 64 24 V 8" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="64" cy="6" r="5" fill="#FFFFFF" />
+
+    <!-- Plug Body Shell -->
+    <path
+      d="M 18 24 H 82 Q 90 24 90 32 V 55 Q 90 76 72 82 H 28 Q 10 76 10 55 V 32 Q 10 24 18 24 Z"
+      fill="none"
+      stroke="#FFFFFF"
+      stroke-width="6"
+      stroke-linejoin="round"
+    />
+    <line x1="10" y1="36" x2="90" y2="36" stroke="#FFFFFF" stroke-width="6" />
+
+    <!-- Inner Node Traces -->
+    <path d="M 33 50 V 62" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="33" cy="48" r="5" fill="#FFFFFF" />
+
+    <path d="M 52 50 V 70" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="52" cy="48" r="5" fill="#FFFFFF" />
+
+    <!-- Bottom Output Traces & Nodes -->
+    <path d="M 33 78 V 92" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="33" cy="94" r="5" fill="#FFFFFF" />
+
+    <path d="M 52 78 V 88" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="52" cy="90" r="5" fill="#FFFFFF" />
+
+    <path d="M 70 74 Q 70 82 82 85" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <circle cx="84" cy="85" r="5" fill="FFFFFF" />
+  </g>
+
+  <!-- Typography -->
+  <text x="120" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="700" font-size="52" fill="#FFFFFF" letter-spacing="-1.5">Keyra</text>
+</svg>

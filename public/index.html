@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniAPI - Developer API Marketplace & Key Hub</title>
+  <meta name="description" content="Instant, hassle-free free and paid API keys for developers and creators. No terminal commands, instant access to reliable APIs.">
+  
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="brand-logo" onclick="switchView('catalog-view')">
+      <div class="logo-icon">O</div>
+      <div class="brand-name">OmniAPI <span class="brand-tag">HUB</span></div>
+    </div>
+
+    <div class="nav-links">
+      <a class="nav-item active" onclick="switchView('catalog-view')"><i class="fa-solid fa-grid-2"></i> API Catalog</a>
+      <a class="nav-item" onclick="openDocsModal()"><i class="fa-solid fa-book"></i> Documentation</a>
+      
+      <!-- Unauthenticated State -->
+      <div id="nav-guest-area" style="display: flex; gap: 12px; align-items: center;">
+        <button class="btn btn-secondary btn-sm" onclick="showAuthPage('login')">Log In</button>
+        <button class="btn btn-primary btn-sm" onclick="showAuthPage('register')">Register Free</button>
+      </div>
+
+      <!-- Authenticated State -->
+      <div id="nav-user-area" style="display: none; align-items: center; gap: 14px;">
+        <button class="btn btn-outline btn-sm" onclick="switchView('dashboard-view')">
+          <i class="fa-solid fa-key"></i> My Keys
+        </button>
+
+        <div class="user-nav-profile" onclick="switchView('dashboard-view')">
+          <img id="nav-user-avatar" src="" alt="Avatar" class="nav-avatar-img">
+          <span id="nav-user-name" style="font-weight: 600; font-size: 0.9rem;">Developer</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ==========================================
+       VIEW 1: API CATALOG & HERO PAGE
+       ========================================== -->
+  <main id="catalog-view" class="page-view active">
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="hero-badge">
+        <i class="fa-solid fa-bolt" style="color: var(--accent-gold);"></i> 100+ Production Ready APIs • Zero Terminal Setup
+      </div>
+      <h1 class="hero-title">Instant Free & Affordable <span>API Keys</span> for Developers</h1>
+      <p class="hero-subtitle">
+        Stop hunting across endless docs or complex terminal tools. Get verified, high-accuracy API keys for Weather, Finance, AI, Geolocation, and E-Commerce in 1-click.
+      </p>
+
+      <!-- SEARCH BAR -->
+      <div class="search-container">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" id="api-search-input" class="search-input" placeholder="Search 50+ APIs by keyword (e.g. weather, crypto, ai summarizer, qr code)..." oninput="filterApis()">
+      </div>
+    </section>
+
+    <!-- CATEGORIES FILTER -->
+    <div class="categories-scroll" id="categories-container">
+      <button class="category-pill active" onclick="setCategoryFilter('all', this)"><i class="fa-solid fa-border-all"></i> All APIs</button>
+      <button class="category-pill" onclick="setCategoryFilter('weather', this)"><i class="fa-solid fa-cloud-sun"></i> Weather</button>
+      <button class="category-pill" onclick="setCategoryFilter('finance', this)"><i class="fa-solid fa-chart-line"></i> Finance & Crypto</button>
+      <button class="category-pill" onclick="setCategoryFilter('ai', this)"><i class="fa-solid fa-brain"></i> AI & NLP</button>
+      <button class="category-pill" onclick="setCategoryFilter('travel', this)"><i class="fa-solid fa-location-dot"></i> Geolocation & Travel</button>
+      <button class="category-pill" onclick="setCategoryFilter('ecommerce', this)"><i class="fa-solid fa-bag-shopping"></i> E-Commerce & Utilities</button>
+      <button class="category-pill" onclick="setCategoryFilter('entertainment', this)"><i class="fa-solid fa-film"></i> Entertainment</button>
+    </div>
+
+    <!-- API DIRECTORY GRID -->
+    <section class="directory-section">
+      <div class="section-header">
+        <h2 class="section-title" id="directory-heading">Available API Endpoints (50+)</h2>
+        <span style="color: var(--text-dim); font-size: 0.9rem;" id="api-count-badge">Showing 10 Featured APIs</span>
+      </div>
+
+      <div class="api-grid" id="api-grid-container">
+        <!-- Rendered by JavaScript -->
+      </div>
+    </section>
+  </main>
+
+
+  <!-- ==========================================
+       VIEW 2: AUTHENTICATION PAGE (LOGIN / REGISTER)
+       ========================================== -->
+  <div id="auth-view" class="page-view">
+    <div class="auth-container">
+      <!-- Tabs -->
+      <div style="display: flex; gap: 10px; margin-bottom: 1.5rem; background: rgba(0,0,0,0.3); padding: 4px; border-radius: var(--radius-sm);">
+        <button id="auth-tab-login" class="btn btn-secondary btn-sm" style="flex:1;" onclick="toggleAuthTab('login')">Log In</button>
+        <button id="auth-tab-register" class="btn btn-primary btn-sm" style="flex:1;" onclick="toggleAuthTab('register')">Create Account</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" onsubmit="handleLoginSubmit(event)">
+        <div class="auth-header">
+          <h2 class="auth-title">Welcome Back</h2>
+          <p class="auth-sub">Log in to manage your API keys and quotas</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="login-email" class="form-input" placeholder="developer@example.com" required>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between;">
+            <label class="form-label">Password</label>
+            <a onclick="switchView('forgot-view')" style="font-size: 0.8rem; color: var(--primary); cursor: pointer;">Forgot Password?</a>
+          </div>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" style="display: none;" onsubmit="handleRegisterSubmit(event)">
+        <div class="auth-header">
+          <h2 class="auth-title">Get Free API Key</h2>
+          <p class="auth-sub">Register your developer profile to start using APIs</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="Alex Rivera" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="alex@dev.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Phone Number (Optional)</label>
+          <input type="tel" id="reg-phone" class="form-input" placeholder="+1 (555) 000-1234">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">GitHub Profile URL <span style="color: var(--accent-red);">*</span></label>
+          <input type="url" id="reg-github" class="form-input" placeholder="https://github.com/your-username" required>
+          <span class="github-verify-hint"><i class="fa-brands fa-github"></i> Required for developer identity & authenticity</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="Create a strong password" required minlength="6">
+        </div>
+
+        <!-- AVATAR SELECTION GRID (NO ANIMALS, AESTHETIC GAMER ICONS) -->
+        <div class="form-group">
+          <span class="avatar-selection-label">Choose Your Aesthetic Gamer Avatar</span>
+          <div class="avatar-grid" id="register-avatar-grid">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+          <i class="fa-solid fa-user-plus"></i> Create Account & Issue Key
+        </button>
+      </form>
+
+      <div class="divider">OR CONTINUE WITH</div>
+
+      <div class="social-auth-grid">
+        <button class="btn btn-secondary btn-sm" onclick="handleSocialAuth('Google')" style="justify-content: center;">
+          <i class="fa-brands fa-google" style="color: #ea4335;"></i> Google
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="handleSocialAuth('GitHub')" style="justify-content: center;">
+          <i class="fa-brands fa-github"></i> GitHub
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       VIEW 3: FORGOT PASSWORD PAGE
+       ========================================== -->
+  <div id="forgot-view" class="page-view">
+    <div class="auth-container">
+      <div class="auth-header">
+        <h2 class="auth-title">Reset Password</h2>
+        <p class="auth-sub">Enter your registered email to receive an instant verification code</p>
+      </div>
+
+      <!-- Step 1: Request Code -->
+      <form id="forgot-request-form" onsubmit="handleForgotRequest(event)">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" id="forgot-email" class="form-input" placeholder="your-email@example.com" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+          <i class="fa-solid fa-paper-plane"></i> Send Verification Code
+        </button>
+      </form>
+
+      <!-- Step 2: Verification Code & New Password -->
+      <form id="forgot-reset-form" style="display: none; margin-top: 1.5rem;" onsubmit="handleForgotReset(event)">
+        <div class="form-group">
+          <label class="form-label">6-Digit Verification Code</label>
+          <input type="text" id="forgot-code" class="form-input" placeholder="123456" required maxlength="6">
+          <span id="forgot-demo-code-display" style="font-size: 0.8rem; color: var(--accent-green); display: block; margin-top: 4px;"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" id="forgot-new-password" class="form-input" placeholder="New secure password" required minlength="6">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+          <i class="fa-solid fa-lock"></i> Update Password & Sign In
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.5rem;">
+        <a onclick="switchView('auth-view')" style="color: var(--text-muted); cursor: pointer; font-size: 0.9rem;">
+          <i class="fa-solid fa-arrow-left"></i> Back to Login
+        </a>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       VIEW 4: DASHBOARD & USER PROFILE PAGE
+       ========================================== -->
+  <div id="dashboard-view" class="page-view">
+    <div class="dashboard-grid">
+      <!-- Left Sidebar: Profile Card -->
+      <aside class="profile-card">
+        <img id="dash-avatar-img" src="" alt="User Avatar" class="profile-avatar-large">
+        <h3 id="dash-user-name" style="font-size: 1.3rem; font-weight: 700; margin-bottom: 2px;">User Name</h3>
+        <p id="dash-user-email" style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 12px;">user@example.com</p>
+
+        <a id="dash-github-link" href="#" target="_blank" class="btn btn-secondary btn-sm" style="width: 100%; justify-content: center; margin-bottom: 1.2rem;">
+          <i class="fa-brands fa-github"></i> Verified GitHub
+        </a>
+
+        <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem; text-align: left;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
+            <span style="color: var(--text-muted);">Current Tier</span>
+            <span id="dash-tier-badge" class="api-tier-badge tier-free">FREE TIER</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+            <span style="color: var(--text-muted);">Monthly Limit</span>
+            <span id="dash-quota-text" style="font-weight: 600;">1,000 reqs</span>
+          </div>
+        </div>
+
+        <button class="btn btn-outline btn-sm" style="width: 100%; justify-content: center; margin-bottom: 10px;" onclick="openProfileSettingsModal()">
+          <i class="fa-solid fa-gear"></i> Edit Profile & Avatar
+        </button>
+
+        <button class="btn btn-secondary btn-sm" style="width: 100%; justify-content: center; color: var(--accent-red);" onclick="handleLogout()">
+          <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+        </button>
+      </aside>
+
+      <!-- Right Main: API Keys Management -->
+      <section>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+          <div>
+            <h2 style="font-size: 1.6rem; font-weight: 800;">My Issued API Keys</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Pass these tokens in `X-Omni-API-Key` headers or `?apiKey=` query params.</p>
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-secondary btn-sm" onclick="handleUpgradePlan()">
+              <i class="fa-solid fa-crown" style="color: var(--accent-gold);"></i> Upgrade to Paid Tier
+            </button>
+            <button class="btn btn-primary btn-sm" onclick="handleGenerateNewKey()">
+              <i class="fa-solid fa-plus"></i> Generate New Key
+            </button>
+          </div>
+        </div>
+
+        <div id="keys-list-container">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       MODAL 1: LIVE INTERACTIVE API SANDBOX PLAYGROUND
+       ========================================== -->
+  <div id="sandbox-modal" class="modal-backdrop">
+    <div class="modal-card sandbox-modal">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div id="sandbox-api-icon" class="api-icon">🌩️</div>
+          <div>
+            <h3 id="sandbox-api-title" class="modal-title">Weather API Sandbox</h3>
+            <span id="sandbox-api-endpoint" style="font-family: var(--font-code); font-size: 0.78rem; color: var(--accent-cyan);">GET /api/v1/proxy/weather</span>
+          </div>
+        </div>
+        <button class="close-btn" onclick="closeModal('sandbox-modal')">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="sandbox-layout">
+          <!-- Request Inputs -->
+          <div style="background: rgba(255,255,255,0.03); padding: 1.2rem; border-radius: var(--radius-sm); border: 1px solid var(--glass-border);">
+            <h4 style="font-size: 0.95rem; margin-bottom: 10px; color: var(--text-main);">Request Parameters</h4>
+            
+            <div id="sandbox-params-container">
+              <!-- Dynamically populated based on selected API -->
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: center; margin-top: 1rem;">
+              <button class="btn btn-primary" onclick="runSandboxTest()">
+                <i class="fa-solid fa-play"></i> Send Request
+              </button>
+              <span id="sandbox-status-tag" style="font-size: 0.85rem; color: var(--text-muted);">Status: Ready</span>
+            </div>
+          </div>
+
+          <!-- Code Snippets & Response JSON -->
+          <div>
+            <div class="code-tabs">
+              <div class="code-tab active" onclick="switchCodeTab('response', this)">Live Response Payload</div>
+              <div class="code-tab" onclick="switchCodeTab('javascript', this)">JavaScript (Fetch)</div>
+              <div class="code-tab" onclick="switchCodeTab('python', this)">Python</div>
+              <div class="code-tab" onclick="switchCodeTab('curl', this)">cURL</div>
+            </div>
+
+            <div class="code-block-wrapper">
+              <button class="copy-btn" onclick="copyCodeSnippet()"><i class="fa-regular fa-copy"></i> Copy</button>
+              <pre><code id="sandbox-code-display">// Click "Send Request" to test this API live...</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==========================================
+       MODAL 2: EDIT PROFILE & AVATAR SETTINGS
+       ========================================== -->
+  <div id="profile-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Profile & Avatar Settings</h3>
+        <button class="close-btn" onclick="closeModal('profile-modal')">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <form onsubmit="handleProfileUpdateSubmit(event)">
+          <div class="form-group">
+            <label class="form-label">Select Avatar Avatar</label>
+            <div class="avatar-grid" id="edit-avatar-grid">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="edit-name" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="tel" id="edit-phone" class="form-input">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">GitHub Profile URL</label>
+            <input type="url" id="edit-github" class="form-input" required>
+          </div>
+
+          <hr style="border-color: var(--glass-border); margin: 1.5rem 0;">
+          <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-main);">Change Password (Optional)</h4>
+
+          <div class="form-group">
+            <label class="form-label">Current Password</label>
+            <input type="password" id="edit-curr-password" class="form-input" placeholder="Current password">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <input type="password" id="edit-new-password" class="form-input" placeholder="New password (leave blank to keep current)">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;">
+            <i class="fa-solid fa-floppy-disk"></i> Save Profile Changes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast">
+    <i id="toast-icon" class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i>
+    <span id="toast-message">Operation successful!</span>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
