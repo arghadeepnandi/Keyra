@@ -13,7 +13,7 @@ const defaultData = {
   users: [
     {
       id: 'usr_founder',
-      name: 'Omni Founder',
+      name: 'Arghadeep Nandi',
       email: 'founder@omniapi.dev',
       password: '$2a$10$cF1052vcY9tpU6G97ZpFpe8Cpzg2BG3JgYInVADCN7ju.rkpqYfyi',
       passwordHash: '$2a$10$cF1052vcY9tpU6G97ZpFpe8Cpzg2BG3JgYInVADCN7ju.rkpqYfyi',
@@ -22,24 +22,24 @@ const defaultData = {
       role: 'admin',
       avatar: 'avatar_wizard',
       githubConnected: true,
-      githubUsername: 'omnifounder',
+      githubUsername: 'arghadeepnandi',
       streakCount: 5,
       streakBadges: ['STREAK_2_DAYS', 'STREAK_3_DAYS'],
       activityMap: {},
       createdAt: new Date().toISOString()
     },
     {
-      id: 'usr_admin_default',
-      name: 'Omni Admin',
-      email: 'admin@omniapi.dev',
+      id: 'usr_rohit',
+      name: 'Rohit',
+      email: 'rohit@omniapi.dev',
       password: '$2a$10$cF1052vcY9tpU6G97ZpFpe8Cpzg2BG3JgYInVADCN7ju.rkpqYfyi',
       passwordHash: '$2a$10$cF1052vcY9tpU6G97ZpFpe8Cpzg2BG3JgYInVADCN7ju.rkpqYfyi',
       isFounder: true,
       isAdmin: true,
       role: 'admin',
-      avatar: 'avatar_cat',
+      avatar: 'avatar_ninja',
       githubConnected: true,
-      githubUsername: 'admin',
+      githubUsername: 'rohit-dev',
       streakCount: 5,
       streakBadges: ['STREAK_2_DAYS', 'STREAK_3_DAYS'],
       activityMap: {},
@@ -95,11 +95,11 @@ const db = {
     return loadDB().users;
   },
   getUserByEmail(email) {
-    const users = this.getUsers();
-    return users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const users = db.getUsers();
+    return users.find(u => u.email && u.email.toLowerCase() === (email || '').toLowerCase());
   },
   getUserById(id) {
-    const users = this.getUsers();
+    const users = db.getUsers();
     return users.find(u => u.id === id);
   },
   createUser(userData) {
@@ -222,7 +222,7 @@ const db = {
     saveDB(data);
 
     if (userId) {
-      this.recordUserActivity(userId);
+      db.recordUserActivity(userId);
     }
   },
 

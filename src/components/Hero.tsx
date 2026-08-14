@@ -14,6 +14,8 @@ interface HeroProps {
   onOpenJourney?: () => void;
   onOpenProfile?: () => void;
   onOpenAdmin?: () => void;
+  onOpenStatus?: () => void;
+  onOpenChangelog?: () => void;
   searchQuery?: string;
   setSearchQuery?: (query: string) => void;
 }
@@ -28,6 +30,8 @@ export const Hero: React.FC<HeroProps> = ({
   onOpenJourney,
   onOpenProfile,
   onOpenAdmin,
+  onOpenStatus,
+  onOpenChangelog,
   searchQuery = '',
   setSearchQuery,
 }) => {
@@ -152,9 +156,9 @@ export const Hero: React.FC<HeroProps> = ({
 
   const renderUserAvatarIcon = (avId?: string) => {
     if (avId && (avId.startsWith('http') || avId.startsWith('data:'))) {
-      return <img src={avId} alt="Avatar" className="w-5 h-5 rounded-full object-cover" />;
+      return <img src={avId} alt="Avatar" className="w-6 h-6 rounded-full object-cover border border-white/20 shadow-sm" />;
     }
-    return renderPresetAvatarIcon(avId, 16);
+    return renderPresetAvatarIcon(avId, 22);
   };
 
   return (
@@ -169,21 +173,21 @@ export const Hero: React.FC<HeroProps> = ({
         src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_115001_bcdaa3b4-03de-47e7-ad63-ae3e392c32d4.mp4"
       />
 
-      {/* Navigation bar (relative z-20, padding pl-6 pr-6 py-6) */}
+      {/* Navigation bar */}
       <nav className="relative z-20 pl-6 pr-6 py-6 w-full">
-        <div className="liquid-glass rounded-full px-6 py-3 flex items-center justify-between max-w-5xl mx-auto">
+        <div className="liquid-glass rounded-full px-6 py-3 flex items-center justify-between max-w-6xl mx-auto">
           {/* Left side */}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-6">
             <div className="cursor-pointer group" onClick={onNavigateCatalog}>
               <KeyraLogo size="md" />
             </div>
 
-            <div className="hidden md:flex items-center gap-7">
-              <a href="#features" onClick={onNavigateCatalog} className="text-white/80 hover:text-white transition-colors text-sm font-medium">
-                Features
-              </a>
-              <a href="#pricing" onClick={onNavigateCatalog} className="text-white/80 hover:text-white transition-colors text-sm font-medium">
+            <div className="hidden lg:flex items-center gap-6">
+              <a href="#pricing-section" className="text-white/80 hover:text-white transition-colors text-sm font-medium">
                 Pricing
+              </a>
+              <a href="#faq-section" className="text-white/80 hover:text-white transition-colors text-sm font-medium">
+                FAQ
               </a>
               <button onClick={onOpenAbout} className="text-white/80 hover:text-white transition-colors text-sm font-medium cursor-pointer">
                 About
@@ -191,17 +195,41 @@ export const Hero: React.FC<HeroProps> = ({
               <button onClick={onOpenJourney} className="text-white/80 hover:text-white transition-colors text-sm font-medium cursor-pointer">
                 Journey
               </button>
-              <button
-                onClick={onOpenAdmin}
-                className="liquid-glass rounded-full px-3.5 py-1.5 text-amber-300 text-xs font-semibold hover:bg-amber-500/20 transition-all flex items-center gap-1.5 border border-amber-500/40 cursor-pointer shadow-lg shadow-amber-500/10"
-              >
-                <Shield size={14} className="text-amber-400" /> Admin Panel
+              <button onClick={onOpenDocs} className="text-white/80 hover:text-white transition-colors text-sm font-medium cursor-pointer">
+                Docs
               </button>
+              {onOpenChangelog && (
+                <button onClick={onOpenChangelog} className="text-amber-300/90 hover:text-amber-300 transition-colors text-sm font-medium cursor-pointer flex items-center gap-1">
+                  Updates
+                </button>
+              )}
             </div>
           </div>
 
           {/* Right side */}
           <div className="flex items-center gap-3">
+            {onOpenStatus && (
+              <button
+                onClick={onOpenStatus}
+                className="hidden sm:flex items-center gap-2 liquid-glass rounded-full px-3 py-1 text-emerald-300 text-xs font-semibold hover:bg-emerald-500/10 transition-colors border border-emerald-500/30 cursor-pointer"
+                title="View Operational Infrastructure Status"
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span>Operational</span>
+              </button>
+            )}
+
+            {(user?.isAdmin || user?.isFounder) && (
+              <button
+                onClick={onOpenAdmin}
+                className="liquid-glass rounded-full px-3.5 py-1.5 text-amber-300 text-xs font-semibold hover:bg-amber-500/20 transition-all flex items-center gap-1.5 border border-amber-500/40 cursor-pointer shadow-lg shadow-amber-500/10"
+              >
+                <Shield size={14} className="text-amber-400" /> Admin
+              </button>
+            )}
             {user ? (
               <div className="flex items-center gap-3">
                 <button

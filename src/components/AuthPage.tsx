@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { User } from '../types.ts';
 import { ArrowLeft, Lock, Mail, User as UserIcon, Github, KeyRound, Check, Eye, EyeOff, Sparkles, Zap } from 'lucide-react';
 import { AVATAR_PRESETS, renderPresetAvatarIcon } from './UserProfileModal';
+import { GithubOAuthModal } from './GithubOAuthModal';
+import { GoogleOAuthModal } from './GoogleOAuthModal';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register';
@@ -22,6 +25,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [selectedAvatar, setSelectedAvatar] = useState('avatar_ninja');
   
+  // Interactive OAuth Dialog Modals
+  const [showGithubModal, setShowGithubModal] = useState(false);
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
+
   // Forgot Password fields
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -31,6 +38,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,59 +109,142 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   const handleGithubAuth = async () => {
     setError(null);
-    setLoading(true);
-
     try {
-      const ghUsername = email ? email.split('@')[0] : 'dev_octocat';
-      const res = await fetch('/api/auth/github', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ githubUsername: ghUsername }),
-      });
+      const configRes = await fetch('/api/auth/github/url');
+      const configData = await configRes.json();
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'GitHub OAuth failed.');
+      if (configData.success && configData.configured && configData.url) {
+        const width = 600;
+        const height = 700;
+        const left = window.screen.width / 2 - width / 2;
+        const top = window.screen.height / 2 - height / 2;
+        
+        window.open(
+          configData.url,
+          'GitHub OAuth',
+          `width=${width},height=${height},top=${top},left=${left},scrollbars=yes`
+        );
+
+        const handleMessage = async (event: MessageEvent) => {
+          if (event.data && event.data.type === 'OAUTH_SUCCESS' && event.data.token) {
+            window.removeEventListener('message', handleMessage);
+            const token = event.data.token;
+            const userRes = await fetch('/api/auth/me', {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const userData = await userRes.json();
+            if (userData.success) {
+              setIsTransitioning(true);
+              setTimeout(() => {
+                onSuccess(userData.user, token);
+              }, 400);
+            }
+          }
+        };
+        window.addEventListener('message', handleMessage);
+        return;
       }
 
-      setIsTransitioning(true);
-      setTimeout(() => {
-        onSuccess(data.user, data.token);
-      }, 400);
+      setShowGithubModal(true);
     } catch (err: any) {
-      setError(err.message || 'GitHub OAuth failed.');
-    } finally {
-      setLoading(false);
+      setShowGithubModal(true);
     }
   };
 
   const handleGoogleAuth = async () => {
     setError(null);
-    setLoading(true);
+    try {
+      const configRes = await fetch('/api/auth/google/url');
+      const configData = await configRes.json();
 
+      if (configData.success && configData.configured && configData.url) {
+        const width = 600;
+        const height = 700;
+        const left = window.screen.width / 2 - width / 2;
+        const top = window.screen.height / 2 - height / 2;
+        
+        window.open(
+          configData.url,
+          'Google OAuth',
+          `width=${width},height=${height},top=${top},left=${left},scrollbars=yes`
+        );
+
+        const handleMessage = async (event: MessageEvent) => {
+          if (event.data && event.data.type === 'OAUTH_SUCCESS' && event.data.token) {
+            window.removeEventListener('message', handleMessage);
+            const token = event.data.token;
+            const userRes = await fetch('/api/auth/me', {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const userData = await userRes.json();
+            if (userData.success) {
+              setIsTransitioning(true);
+              setTimeout(() => {
+                onSuccess(userData.user, token);
+              }, 400);
+            }
+          }
+        };
+        window.addEventListener('message', handleMessage);
+        return;
+      }
+
+      setShowGoogleModal(true);
+    } catch (err: any) {
+      setShowGoogleModal(true);
+    }
+  };
+
+  const handleGithubAuthorize = async (githubUsername: string) => {
+    setShowGithubModal(false);
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ githubUsername }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'GitHub Authentication failed.');
+      }
+      setIsTransitioning(true);
+      setTimeout(() => {
+        onSuccess(data.user, data.token);
+      }, 400);
+    } catch (err: any) {
+      setError(err.message || 'GitHub Authentication failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleAuthorize = async (googleName: string, googleEmail: string) => {
+    setShowGoogleModal(false);
+    setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/auth/social-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider: 'google',
-          name: email ? email.split('@')[0] : 'Google Developer',
-          email: email || 'developer.google@example.com',
-          avatar: 'avatar_wizard',
+          name: googleName,
+          email: googleEmail,
+          avatar: 'avatar_ninja',
         }),
       });
-
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Google authentication failed.');
+        throw new Error(data.error || 'Google Authentication failed.');
       }
-
       setIsTransitioning(true);
       setTimeout(() => {
         onSuccess(data.user, data.token);
       }, 400);
     } catch (err: any) {
-      setError(err.message || 'Google authentication failed.');
+      setError(err.message || 'Google Authentication failed.');
     } finally {
       setLoading(false);
     }
@@ -161,275 +252,296 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
   React.useEffect(() => {
     document.body.style.overflow = 'hidden';
+    const timer = setTimeout(() => setIsOpen(true), 20);
     return () => {
       document.body.style.overflow = '';
+      clearTimeout(timer);
     };
   }, []);
 
-  return (
+  const handleCloseModal = () => {
+    setIsOpen(false);
+    setTimeout(() => {
+      onClose();
+    }, 400);
+  };
+
+  React.useEffect(() => {
+    const handleKeyDown = (evt: KeyboardEvent) => {
+      if (evt.key === 'Escape') {
+        handleCloseModal();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  return createPortal(
     <div
-      className={`fixed inset-0 z-50 overflow-y-auto overscroll-contain custom-scrollbar bg-black/80 backdrop-blur-xl flex justify-center items-start py-8 sm:py-12 px-4 sm:px-6 transition-all duration-300 ${
-        isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
-      }`}
+      className={`modal ${isOpen && !isTransitioning ? 'is-open' : ''}`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleCloseModal();
       }}
     >
-      {/* Main Glass Card */}
-      <div className="liquid-glass max-w-md w-full rounded-2xl p-6 sm:p-8 relative border border-white/10 dark:border-white/10 light:border-slate-200 shadow-2xl z-10 my-auto">
-        {/* Back / Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-6 left-6 text-white/60 hover:text-white transition-colors flex items-center gap-1 text-xs cursor-pointer"
-        >
-          <ArrowLeft size={16} /> Back
+      <div className="modal-container">
+        {/* Custom SVG Close Button */}
+        <button onClick={handleCloseModal} className="icon-button close-button" title="Close modal">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">
+            <path d="M 25 3 C 12.86158 3 3 12.86158 3 25 C 3 37.13842 12.86158 47 25 47 C 37.13842 47 47 37.13842 47 25 C 47 12.86158 37.13842 3 25 3 z M 25 5 C 36.05754 5 45 13.94246 45 25 C 45 36.05754 36.05754 45 25 45 C 13.94246 45 5 36.05754 5 25 C 5 13.94246 13.94246 5 25 5 z M 16.990234 15.990234 A 1.0001 1.0001 0 0 0 16.292969 17.707031 L 23.585938 25 L 16.292969 32.292969 A 1.0001 1.0001 0 1 0 17.707031 33.707031 L 25 26.414062 L 32.292969 33.707031 A 1.0001 1.0001 0 1 0 33.707031 32.292969 L 26.414062 25 L 33.707031 17.707031 A 1.0001 1.0001 0 0 0 32.980469 15.990234 A 1.0001 1.0001 0 0 0 32.292969 16.292969 L 25 23.585938 L 17.707031 16.292969 A 1.0001 1.0001 0 0 0 16.990234 15.990234 z"></path>
+          </svg>
         </button>
 
-        {/* Header */}
-        <div className="text-center mt-4 mb-6 space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/5 border border-white/10 mb-2">
-            <Zap className="w-6 h-6 text-amber-400" />
-          </div>
-          <h2 
-            style={{ fontFamily: "'Instrument Serif', serif" }}
-            className="text-4xl text-white font-normal"
-          >
-            {mode === 'register' ? 'Join Keyra' : mode === 'forgot' ? 'Reset Password' : 'Welcome Back'}
-          </h2>
-          <p className="text-white/60 text-xs">
+        {/* Modal Left Content */}
+        <div className="modal-left">
+          <h1 className="modal-title">
+            {mode === 'register' ? 'Join Keyra Hub' : mode === 'forgot' ? 'Reset Password' : 'Welcome Back!'}
+          </h1>
+          <p className="modal-desc">
             {mode === 'register'
-              ? 'Create your developer account & choose your avatar'
+              ? 'Create your developer account and access live API gateways.'
               : mode === 'forgot'
-              ? 'Enter your registered email to recover your account'
-              : 'Sign in to access your API keys (Admin: admin / admin123)'}
+              ? 'Enter your registered email to reset your account password.'
+              : 'Sign in to access your developer portal and API keys.'}
           </p>
-        </div>
 
-        {/* Error message alert */}
-        {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs text-center">
-            {error}
-          </div>
-        )}
-
-        {forgotMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs text-center">
-            {forgotMsg}
-          </div>
-        )}
-
-        {/* Both Social Auth Buttons: Google & GitHub */}
-        {mode !== 'forgot' && (
-          <div className="mb-6 space-y-2.5">
-            <button
-              onClick={handleGoogleAuth}
-              disabled={loading}
-              className="w-full liquid-glass rounded-xl py-2.5 px-4 flex items-center justify-center gap-3 text-white text-xs font-semibold hover:bg-white/10 transition-all border border-white/15 cursor-pointer shadow-md"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-              </svg>
-              Continue with Google
-            </button>
-
-            <button
-              onClick={handleGithubAuth}
-              disabled={loading}
-              className="w-full liquid-glass rounded-xl py-2.5 px-4 flex items-center justify-center gap-3 text-white text-xs font-semibold hover:bg-white/10 transition-all border border-white/15 cursor-pointer shadow-md"
-            >
-              <Github size={16} /> Continue with GitHub
-            </button>
-
-            <div className="flex items-center gap-3 my-3">
-              <div className="flex-1 h-px bg-white/10" />
-              <span className="text-white/40 text-[10px] uppercase font-semibold">Or with Username / Email</span>
-              <div className="flex-1 h-px bg-white/10" />
+          {/* Error / Alert Messages */}
+          {error && (
+            <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs text-center">
+              {error}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Main Auth Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === 'register' && (
-            <div>
-              <label className="text-xs font-medium text-white/80 block mb-1">Developer Name</label>
-              <div className="relative">
-                <UserIcon size={16} className="absolute left-3.5 top-3 text-white/40" />
+          {forgotMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs text-center">
+              {forgotMsg}
+            </div>
+          )}
+
+          {/* Social Login Options */}
+          {mode !== 'forgot' && (
+            <div className="mb-4 space-y-2">
+              <button
+                onClick={handleGoogleAuth}
+                disabled={loading}
+                type="button"
+                className="w-full bg-white/5 hover:bg-white/10 text-white rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 border border-white/15 transition-all cursor-pointer shadow-sm"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                </svg>
+                Continue with Google
+              </button>
+
+              <button
+                onClick={handleGithubAuth}
+                disabled={loading}
+                type="button"
+                className="w-full bg-white/5 hover:bg-white/10 text-white rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center gap-2 border border-white/15 transition-all cursor-pointer shadow-sm"
+              >
+                <Github size={15} /> Continue with GitHub
+              </button>
+
+              <div className="flex items-center gap-3 my-2">
+                <div className="flex-1 h-px bg-white/10" />
+                <span className="text-white/40 text-[10px] uppercase font-semibold">Or with Credentials</span>
+                <div className="flex-1 h-px bg-white/10" />
+              </div>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit}>
+            {mode === 'register' && (
+              <div className="input-block">
+                <label className="input-label">Developer Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Alex Rivera"
-                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-white/30"
                 />
               </div>
-            </div>
-          )}
+            )}
 
-          {mode === 'register' && (
-            <div>
-              <label className="text-xs font-medium text-white/80 block mb-1">Pick a Playful Avatar</label>
-              <div className="grid grid-cols-4 gap-2 py-1">
-                {AVATAR_PRESETS.map((av) => (
-                  <button
-                    key={av.id}
-                    type="button"
-                    onClick={() => setSelectedAvatar(av.id)}
-                    className={`liquid-glass rounded-xl p-2 flex flex-col items-center gap-1 border transition-all cursor-pointer ${
-                      selectedAvatar === av.id ? 'border-amber-400 bg-amber-500/20' : 'border-white/5 hover:border-white/20'
-                    }`}
-                  >
-                    <div className="p-1 rounded-full bg-white/10">{renderPresetAvatarIcon(av.id, 16)}</div>
-                    <span className="text-[9px] text-white/70">{av.name}</span>
-                  </button>
-                ))}
+            {mode === 'register' && (
+              <div className="mb-2.5">
+                <label className="input-label block mb-1">Choose Realistic Avatar</label>
+                <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar py-1.5 px-0.5">
+                  {AVATAR_PRESETS.map((av) => (
+                    <button
+                      key={av.id}
+                      type="button"
+                      onClick={() => setSelectedAvatar(av.id)}
+                      title={av.name}
+                      className={`shrink-0 rounded-xl p-1.5 flex items-center gap-2 border transition-all cursor-pointer ${
+                        selectedAvatar === av.id
+                          ? 'border-indigo-400 bg-indigo-500/30 ring-2 ring-indigo-500/40 shadow-md shadow-indigo-500/20'
+                          : 'border-white/10 bg-black/40 hover:border-white/30 hover:bg-white/5'
+                      }`}
+                    >
+                      <img src={av.image} alt={av.name} className="w-7 h-7 rounded-full object-cover border border-white/20 shadow-sm" />
+                      <span className="text-[11px] text-white/90 font-medium whitespace-nowrap pr-1">{av.name}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div>
-            <label className="text-xs font-medium text-white/80 block mb-1">
-              {mode === 'register' ? 'Email Address' : 'Username or Email'}
-            </label>
-            <div className="relative">
-              <Mail size={16} className="absolute left-3.5 top-3 text-white/40" />
+            <div className="input-block">
+              <label className="input-label">
+                {mode === 'register' ? 'Email Address' : 'Email or Username'}
+              </label>
               <input
                 type={mode === 'register' ? 'email' : 'text'}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={mode === 'register' ? 'alex@omniapi.dev' : 'admin or your email / username'}
-                className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-white/30"
+                placeholder={mode === 'register' ? 'alex@omniapi.dev' : 'admin or developer email'}
               />
             </div>
-          </div>
 
-          {mode !== 'forgot' && (
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-white/80">Password</label>
-                {mode === 'login' && (
+            {mode !== 'forgot' && (
+              <div className="input-block">
+                <label className="input-label">Password</label>
+                <div className="relative flex items-center justify-between">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full"
+                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      setMode('forgot');
-                      setError(null);
-                      setForgotMsg(null);
-                    }}
-                    className="text-[11px] text-amber-300 hover:underline cursor-pointer"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-white/40 hover:text-white transition-colors cursor-pointer text-xs ml-2"
                   >
-                    Forgot Password?
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
-                )}
+                </div>
               </div>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3.5 top-3 text-white/40" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-white text-xs placeholder:text-white/30 focus:outline-none focus:border-white/30"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-white/40 hover:text-white transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-          )}
+            )}
 
-          {mode === 'forgot' && forgotStep === 2 && (
-            <>
-              <div>
-                <label className="text-xs font-medium text-white/80 block mb-1">Verification Code (Demo: 123456)</label>
-                <div className="relative">
-                  <KeyRound size={16} className="absolute left-3.5 top-3 text-white/40" />
+            {mode === 'forgot' && forgotStep === 2 && (
+              <>
+                <div className="input-block">
+                  <label className="input-label">Verification Code (Demo: 123456)</label>
                   <input
                     type="text"
                     required
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value)}
                     placeholder="123456"
-                    className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white text-xs focus:outline-none"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="text-xs font-medium text-white/80 block mb-1">New Password</label>
-                <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-3 text-white/40" />
-                  <input
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    required
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full bg-black/60 border border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-white text-xs focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-3 text-white/40 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
+                <div className="input-block">
+                  <label className="input-label">New Password</label>
+                  <div className="relative flex items-center justify-between">
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="w-full"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="text-white/40 hover:text-white transition-colors cursor-pointer text-xs ml-2"
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-white hover:bg-white/90 text-black font-bold text-xs rounded-full py-3 transition-all cursor-pointer shadow-lg disabled:opacity-50 mt-2"
-          >
-            {loading
-              ? 'Processing...'
-              : mode === 'register'
-              ? 'Create Keyra Account'
-              : mode === 'forgot'
-              ? forgotStep === 1
-                ? 'Send Reset Code'
-                : 'Confirm Reset Password'
-              : 'Sign In'}
-          </button>
-        </form>
+            <div className="modal-buttons">
+              {mode === 'login' ? (
+                <button
+                  type="button"
+                  onClick={() => { setMode('forgot'); setError(null); setForgotMsg(null); }}
+                  className="text-xs text-indigo-300 hover:underline cursor-pointer bg-transparent border-0"
+                >
+                  Forgot your password?
+                </button>
+              ) : <div />}
 
-        {/* Footer Mode Switcher */}
-        <div className="mt-6 text-center text-xs text-white/60">
-          {mode === 'register' ? (
-            <>
-              Already have an account?{' '}
               <button
-                onClick={() => { setMode('login'); setError(null); }}
-                className="text-white font-semibold hover:underline cursor-pointer"
+                type="submit"
+                disabled={loading}
+                className="input-button"
               >
-                Sign In
+                {loading
+                  ? 'Processing...'
+                  : mode === 'register'
+                  ? 'Sign Up'
+                  : mode === 'forgot'
+                  ? forgotStep === 1
+                    ? 'Send Code'
+                    : 'Confirm Reset'
+                  : 'Login'}
               </button>
-            </>
-          ) : (
-            <>
-              Don't have an account?{' '}
-              <button
-                onClick={() => { setMode('register'); setError(null); }}
-                className="text-white font-semibold hover:underline cursor-pointer"
-              >
-                Create Account
-              </button>
-            </>
-          )}
+            </div>
+          </form>
+
+          {/* Footer Navigation */}
+          <p className="sign-up">
+            {mode === 'register' ? (
+              <>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setError(null); }}
+                  className="cursor-pointer bg-transparent border-0"
+                >
+                  Log in now
+                </button>
+              </>
+            ) : (
+              <>
+                Don't have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => { setMode('register'); setError(null); }}
+                  className="cursor-pointer bg-transparent border-0"
+                >
+                  Sign up now
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+
+        {/* Modal Right Image Banner */}
+        <div className="modal-right">
+          <img
+            src="https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?ixlib=rb-0.3.5&ixid=eyJhcHBfaWQiOjEyMDd9&s=dfd2ec5a01006fd8c4d7592a381d3776&auto=format&fit=crop&w=1000&q=80"
+            alt="Developer Portal"
+          />
         </div>
       </div>
-    </div>
+      {showGithubModal && (
+        <GithubOAuthModal
+          onClose={() => setShowGithubModal(false)}
+          onAuthorize={handleGithubAuthorize}
+        />
+      )}
+      {showGoogleModal && (
+        <GoogleOAuthModal
+          onClose={() => setShowGoogleModal(false)}
+          onAuthorize={handleGoogleAuthorize}
+        />
+      )}
+    </div>,
+    document.body
   );
 };
+

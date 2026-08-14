@@ -91,4 +91,237 @@
   opacity: 0.15;
 }
 
+/* Custom Login Modal System (Exact SCSS transitions matching user spec) */
+.modal {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+  background: rgba(15, 17, 23, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: background 0.4s ease;
+}
+
+.modal.is-open {
+  background: rgba(15, 17, 23, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.modal-container {
+  display: flex;
+  max-width: 720px;
+  max-height: 86vh;
+  width: 90%;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  opacity: 0;
+  pointer-events: none;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+  transform: translateY(100px) scale(0.4);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+.modal.is-open .modal-container {
+  opacity: 1;
+  transition-duration: 0.6s;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.modal-left {
+  padding: 24px 24px 20px;
+  background: #0f172a;
+  flex: 1.4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: transform 0.5s ease 0.1s, opacity 0.5s ease 0.1s;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.modal.is-open .modal-left {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.modal-right {
+  flex: 1.6;
+  font-size: 0;
+  transition: 0.3s;
+  overflow: hidden;
+  position: relative;
+}
+
+.modal-right img {
+  width: 100%;
+  height: 100%;
+  transform: scale(2);
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal.is-open .modal-right img {
+  transform: scale(1);
+}
+
+.modal-title {
+  font-size: 24px;
+  margin: 0;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.modal-desc {
+  margin: 4px 0 16px 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.input-block {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  transition: all 0.3s ease;
+}
+
+.input-block:focus-within {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.input-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  color: #818cf8;
+  transition: color 0.3s ease;
+}
+
+.input-block input {
+  outline: 0;
+  border: 0;
+  padding: 2px 0 0;
+  font-size: 13.5px;
+  font-family: inherit;
+  background: transparent;
+  color: #ffffff;
+}
+
+/* Autofill dark background override to prevent white boxes */
+.input-block input:-webkit-autofill,
+.input-block input:-webkit-autofill:hover,
+.input-block input:-webkit-autofill:focus,
+.input-block input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.input-block input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.input-button {
+  padding: 8px 20px;
+  outline: none;
+  border: 0;
+  color: #ffffff;
+  border-radius: 6px;
+  background: #6366f1;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.input-button:hover {
+  background: #4f46e5;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sign-up {
+  margin: 24px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.sign-up button, .sign-up a {
+  color: #818cf8;
+  font-weight: 600;
+}
+
+.sign-up button:hover, .sign-up a:hover {
+  text-decoration: underline;
+}
+
+.icon-button.close-button {
+  outline: 0;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  z-index: 20;
+}
+
+.icon-button.close-button svg {
+  width: 28px;
+  height: 28px;
+  fill: #ffffff;
+  opacity: 0.8;
+  transition: opacity 0.3s ease;
+}
+
+.icon-button.close-button:hover svg {
+  opacity: 1;
+}
+
+@media(max-width: 750px) {
+  .modal-container {
+    width: 90%;
+  }
+  .modal-right {
+    display: none;
+  }
+  .modal-left {
+    padding: 28px 20px 20px;
+  }
+}
+
+
+
 

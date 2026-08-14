@@ -40,6 +40,13 @@ function authenticateToken(req, res, next) {
   });
 }
 
+// Helper: Tier Quota Limits
+function getQuotaLimit(tier) {
+  if (tier === 'master' || tier === 'paid') return 50000;
+  if (tier === 'pro') return 15000;
+  return 1000; // starter or free
+}
+
 // Helper: Gateway Key Middleware
 function gatewayKeyAuth(req, res, next) {
   const apiKeyToken = req.headers['x-omni-api-key'] || req.query.apiKey;
@@ -55,16 +62,16 @@ function gatewayKeyAuth(req, res, next) {
   if (!keyRecord) {
     return res.status(403).json({
       success: false,
-      error: 'Invalid or revoked API Key. Visit OmniAPI dashboard to generate a valid key.',
+      error: 'Invalid or revoked API Key. Visit Keyra dashboard to generate a valid key.',
       code: 'ERR_INVALID_KEY'
     });
   }
 
-  const quotaLimit = keyRecord.tier === 'paid' ? 50000 : 1000;
+  const quotaLimit = getQuotaLimit(keyRecord.tier);
   if (keyRecord.usageCount >= quotaLimit) {
     return res.status(429).json({
       success: false,
-      error: `API Key quota exceeded (${keyRecord.usageCount}/${quotaLimit} calls used). Upgrade to Paid Tier for 50,000 calls.`,
+      error: `API Key quota exceeded (${keyRecord.usageCount}/${quotaLimit} calls used). Upgrade your access level tier for higher limits.`,
       code: 'ERR_QUOTA_EXCEEDED'
     });
   }
@@ -257,21 +264,60 @@ app.post('/api/auth/login', async (req, res) => {
 app.post('/api/auth/social-login', async (req, res) => {
   try {
     const { provider, name, email, avatar, githubProfile } = req.body;
-    let user = getUserByEmail(email);
+    const cleanEmail = (email || '').toLowerCase().trim();
 
-    if (!user) {
+    // Prevent social login from hijacking founder/admin accounts
+    let user = getUserByEmail(cleanEmail);
+    if (user && (user.isFounder || user.isAdmin || user.role === 'admin')) {
+      // Create or use a social developer profile instead of admin account
+      const socialEmail = `social_${cleanEmail}`;
+      user = getUserByEmail(socialEmail);
+      if (!user) {
+        const userId = 'usr_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+        const hashedPassword = await hash(randomBytes(8).toString('hex'), 10);
+        user = {
+          id: userId,
+          name: name || 'Developer User',
+          email: socialEmail,
+          phone: '',
+          githubProfile: githubProfile || `https://github.com/${cleanEmail.split('@')[0]}`,
+          password: hashedPassword,
+          avatar: avatar || 'avatar_ninja',
+          plan: 'free',
+          provider: provider || 'social',
+          isFounder: false,
+          isAdmin: false,
+          role: 'user',
+          createdAt: new Date().toISOString()
+        };
+        createUser(user);
+        createApiKey({
+          id: 'key_' + Date.now(),
+          userId,
+          name: `${provider || 'Social'} Starter Key`,
+          token: generateOmniToken('free'),
+          tier: 'free',
+          status: 'active',
+          usageCount: 0,
+          createdAt: new Date().toISOString()
+        });
+      }
+    } else if (!user) {
       const userId = 'usr_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
       const hashedPassword = await hash(randomBytes(8).toString('hex'), 10);
       user = {
         id: userId,
         name: name || 'Developer User',
-        email: email.toLowerCase(),
+        email: cleanEmail,
         phone: '',
-        githubProfile: githubProfile || `https://github.com/${email.split('@')[0]}`,
+        githubProfile: githubProfile || `https://github.com/${cleanEmail.split('@')[0]}`,
         password: hashedPassword,
-        avatar: avatar || 'avatar_3',
+        avatar: avatar || 'avatar_ninja',
         plan: 'free',
         provider: provider || 'social',
+        isFounder: false,
+        isAdmin: false,
+        role: 'user',
         createdAt: new Date().toISOString()
       };
       createUser(user);
@@ -301,8 +347,10 @@ app.post('/api/auth/social-login', async (req, res) => {
         phone: user.phone,
         githubProfile: user.githubProfile,
         avatar: user.avatar,
-        plan: user.plan,
-        isFounder: !!user.isFounder,
+        plan: user.plan || 'free',
+        isFounder: false,
+        isAdmin: false,
+        role: 'user',
         streakCount: user.streakCount || 1,
         githubConnected: !!user.githubConnected,
       }
@@ -316,8 +364,8 @@ app.post('/api/auth/social-login', async (req, res) => {
 app.post('/api/auth/github', async (req, res) => {
   try {
     const { githubUsername } = req.body;
-    const username = githubUsername || 'dev_octocat';
-    const email = `${username.toLowerCase()}@users.noreply.github.com`;
+    const username = (githubUsername || 'dev_user').trim().replace(/^@/, '');
+    const email = `gh_${username.toLowerCase()}@users.noreply.github.com`;
 
     let user = getUserByEmail(email);
     if (!user) {
@@ -330,9 +378,156 @@ app.post('/api/auth/github', async (req, res) => {
         phone: '',
         githubProfile: `https://github.com/${username}`,
         password: hashedPassword,
-        avatar: 'avatar_cat',
+        avatar: 'avatar_ninja',
         githubConnected: true,
         githubUsername: username,
+        plan: 'free',
+        provider: 'github',
+        isFounder: false,
+        isAdmin: false,
+        role: 'user',
+        createdAt: new Date().toISOString()
+      };
+      createUser(user);
+
+      createApiKey({
+        id: 'key_' + Date.now(),
+        userId,
+        name: 'GitHub OAuth Starter Key',
+        token: generateOmniToken('free'),
+        tier: 'free',
+        status: 'active',
+        usageCount: 0,
+        createdAt: new Date().toISOString()
+      });
+    } else {
+      user = updateUser(user.id, { githubConnected: true, githubUsername: username, isFounder: false, isAdmin: false, role: 'user' });
+    }
+
+    const token = sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+
+    res.json({
+      success: true,
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        githubProfile: user.githubProfile,
+        avatar: user.avatar,
+        plan: user.plan || 'free',
+        isFounder: false,
+        isAdmin: false,
+        role: 'user',
+        streakCount: user.streakCount || 1,
+        githubConnected: true,
+        githubUsername: username
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// -------------------------------------------------------------
+// REAL GITHUB OAUTH & GOOGLE OAUTH ROUTES
+// -------------------------------------------------------------
+
+// 1. Get Auth URLs & Config Status
+app.get('/api/auth/oauth-config', (req, res) => {
+  res.json({
+    success: true,
+    githubConfigured: !!(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
+    googleConfigured: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    githubClientId: process.env.GITHUB_CLIENT_ID || null,
+    googleClientId: process.env.GOOGLE_CLIENT_ID || null,
+  });
+});
+
+// 2. Initiate GitHub OAuth Redirect URL
+app.get('/api/auth/github/url', (req, res) => {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  if (!clientId) {
+    return res.json({ success: false, configured: false, error: 'GitHub OAuth Client ID is not configured in .env file.' });
+  }
+  const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+  const redirectUri = encodeURIComponent(`${appUrl}/api/auth/github/callback`);
+  const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=read:user%20user:email`;
+  res.json({ success: true, configured: true, url });
+});
+
+// 3. GitHub OAuth Callback Handler
+app.get('/api/auth/github/callback', async (req, res) => {
+  const { code } = req.query;
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+  const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+
+  if (!code || !clientId || !clientSecret) {
+    return res.redirect(`${appUrl}/?auth_error=${encodeURIComponent('Missing OAuth credentials or code.')}`);
+  }
+
+  try {
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code
+      })
+    });
+
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      throw new Error(tokenData.error_description || 'Failed to exchange GitHub OAuth code');
+    }
+
+    const userRes = await fetch('https://api.github.com/user', {
+      headers: {
+        'Authorization': `Bearer ${tokenData.access_token}`,
+        'User-Agent': 'Keyra-API-Hub'
+      }
+    });
+    const ghUser = await userRes.json();
+
+    let email = ghUser.email;
+    if (!email) {
+      const emailRes = await fetch('https://api.github.com/user/emails', {
+        headers: {
+          'Authorization': `Bearer ${tokenData.access_token}`,
+          'User-Agent': 'Keyra-API-Hub'
+        }
+      });
+      const emails = await emailRes.json();
+      if (Array.isArray(emails) && emails.length > 0) {
+        const primary = emails.find(e => e.primary && e.verified) || emails[0];
+        email = primary.email;
+      }
+    }
+
+    if (!email) {
+      email = `${ghUser.login.toLowerCase()}@users.noreply.github.com`;
+    }
+
+    let user = getUserByEmail(email);
+    if (!user) {
+      const userId = 'usr_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+      const hashedPassword = await hash(randomBytes(8).toString('hex'), 10);
+      user = {
+        id: userId,
+        name: ghUser.name || ghUser.login,
+        email: email.toLowerCase(),
+        phone: '',
+        githubProfile: ghUser.html_url || `https://github.com/${ghUser.login}`,
+        password: hashedPassword,
+        avatar: ghUser.avatar_url || 'avatar_ninja',
+        githubConnected: true,
+        githubUsername: ghUser.login,
         plan: 'free',
         provider: 'github',
         createdAt: new Date().toISOString()
@@ -350,30 +545,145 @@ app.post('/api/auth/github', async (req, res) => {
         createdAt: new Date().toISOString()
       });
     } else {
-      user = updateUser(user.id, { githubConnected: true, githubUsername: username });
+      user = updateUser(user.id, {
+        githubConnected: true,
+        githubUsername: ghUser.login,
+        githubProfile: ghUser.html_url || user.githubProfile
+      });
     }
 
     const token = sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
 
-    res.json({
-      success: true,
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        githubProfile: user.githubProfile,
-        avatar: user.avatar,
-        plan: user.plan,
-        isFounder: !!user.isFounder,
-        streakCount: user.streakCount || 1,
-        githubConnected: true,
-        githubUsername: username
-      }
-    });
+    return res.send(`
+      <!DOCTYPE html>
+      <html>
+        <head><title>GitHub Authentication</title></head>
+        <body style="background:#000;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
+          <div style="text-align:center;">
+            <h2>⚡ Logged in with GitHub!</h2>
+            <p>Redirecting to Keyra Dashboard...</p>
+          </div>
+          <script>
+            if (window.opener) {
+              window.opener.postMessage({ type: 'OAUTH_SUCCESS', token: '${token}' }, '*');
+              window.close();
+            } else {
+              window.location.href = '${appUrl}/?token=${token}&auth_success=true';
+            }
+          </script>
+        </body>
+      </html>
+    `);
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    return res.redirect(`${appUrl}/?auth_error=${encodeURIComponent(err.message)}`);
+  }
+});
+
+// 4. Initiate Google OAuth Redirect URL
+app.get('/api/auth/google/url', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    return res.json({ success: false, configured: false, error: 'Google OAuth Client ID is not configured in .env file.' });
+  }
+  const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+  const redirectUri = encodeURIComponent(`${appUrl}/api/auth/google/callback`);
+  const scope = encodeURIComponent('openid profile email');
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&access_type=offline&prompt=consent`;
+  res.json({ success: true, configured: true, url });
+});
+
+// 5. Google OAuth Callback Handler
+app.get('/api/auth/google/callback', async (req, res) => {
+  const { code } = req.query;
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  const appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+
+  if (!code || !clientId || !clientSecret) {
+    return res.redirect(`${appUrl}/?auth_error=${encodeURIComponent('Missing Google OAuth credentials or code.')}`);
+  }
+
+  try {
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: `${appUrl}/api/auth/google/callback`,
+        grant_type: 'authorization_code'
+      })
+    });
+
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      throw new Error(tokenData.error_description || 'Failed to exchange Google OAuth code');
+    }
+
+    const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { 'Authorization': `Bearer ${tokenData.access_token}` }
+    });
+    const gUser = await userRes.json();
+
+    if (!gUser.email) {
+      throw new Error('Google did not return an email address');
+    }
+
+    let user = getUserByEmail(gUser.email);
+    if (!user) {
+      const userId = 'usr_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+      const hashedPassword = await hash(randomBytes(8).toString('hex'), 10);
+      user = {
+        id: userId,
+        name: gUser.name || gUser.given_name || 'Google Developer',
+        email: gUser.email.toLowerCase(),
+        phone: '',
+        githubProfile: `https://github.com/${gUser.email.split('@')[0]}`,
+        password: hashedPassword,
+        avatar: gUser.picture || 'avatar_wizard',
+        plan: 'free',
+        provider: 'google',
+        createdAt: new Date().toISOString()
+      };
+      createUser(user);
+
+      createApiKey({
+        id: 'key_' + Date.now(),
+        userId,
+        name: 'Google OAuth Starter Key',
+        token: generateOmniToken('free'),
+        tier: 'free',
+        status: 'active',
+        usageCount: 0,
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    const token = sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+
+    return res.send(`
+      <!DOCTYPE html>
+      <html>
+        <head><title>Google Authentication</title></head>
+        <body style="background:#000;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
+          <div style="text-align:center;">
+            <h2>⚡ Logged in with Google!</h2>
+            <p>Redirecting to Keyra Dashboard...</p>
+          </div>
+          <script>
+            if (window.opener) {
+              window.opener.postMessage({ type: 'OAUTH_SUCCESS', token: '${token}' }, '*');
+              window.close();
+            } else {
+              window.location.href = '${appUrl}/?token=${token}&auth_success=true';
+            }
+          </script>
+        </body>
+      </html>
+    `);
+  } catch (err) {
+    return res.redirect(`${appUrl}/?auth_error=${encodeURIComponent(err.message)}`);
   }
 });
 
@@ -708,16 +1018,30 @@ app.get('/api/user/keys', authenticateToken, (req, res) => {
 
 // Generate new API key
 app.post('/api/user/keys/generate', authenticateToken, (req, res) => {
-  const { keyName, tier } = req.body;
+  const { keyName, tier: requestedTier } = req.body;
   const user = getUserById(req.user.id);
-  const keyTier = tier === 'paid' || user.plan === 'paid' ? 'paid' : 'free';
+  const userTier = user.tier || user.plan || 'starter';
+
+  const existingActiveKeys = getApiKeysByUserId(req.user.id).filter(k => k.status === 'active');
+  const maxKeysAllowed = (userTier === 'master' || userTier === 'paid') ? Infinity : (userTier === 'pro' ? 5 : 1);
+
+  if (existingActiveKeys.length >= maxKeysAllowed) {
+    const tierName = userTier === 'pro' ? 'Pro' : (userTier === 'master' || userTier === 'paid' ? 'Master' : 'Starter');
+    return res.status(403).json({
+      success: false,
+      error: `Active key limit reached for ${tierName} Key tier (${existingActiveKeys.length}/${maxKeysAllowed === Infinity ? 'Unlimited' : maxKeysAllowed}). Upgrade your plan to generate more active keys.`,
+      code: 'ERR_KEY_LIMIT_REACHED'
+    });
+  }
+
+  const effectiveTier = requestedTier && (userTier === 'master' || requestedTier === userTier) ? requestedTier : userTier;
 
   const newKey = {
     id: 'key_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
     userId: user.id,
-    name: keyName || `${keyTier.toUpperCase()} API Key`,
-    token: generateOmniToken(keyTier),
-    tier: keyTier,
+    name: keyName || `${effectiveTier.toUpperCase()} API Key ${existingActiveKeys.length + 1}`,
+    token: generateOmniToken(effectiveTier),
+    tier: effectiveTier,
     status: 'active',
     usageCount: 0,
     createdAt: new Date().toISOString()
@@ -737,13 +1061,44 @@ app.post('/api/user/keys/revoke', authenticateToken, (req, res) => {
   res.json({ success: true, message: 'API Key has been revoked.' });
 });
 
-// Upgrade User Plan to Paid
+// Upgrade User Access Level Tier (Starter, Pro, Master)
 app.post('/api/user/upgrade', authenticateToken, (req, res) => {
-  const updated = updateUser(req.user.id, { plan: 'paid' });
-  // Also upgrade user keys to paid tier
+  const { tier } = req.body;
+  const targetTier = (tier === 'master' || tier === 'paid') ? 'master' : (tier === 'pro' ? 'pro' : 'starter');
+  const callLimit = targetTier === 'master' ? 50000 : (targetTier === 'pro' ? 15000 : 1000);
+  const keyLimitStr = targetTier === 'master' ? 'unlimited' : (targetTier === 'pro' ? '5 active' : '1 active');
+
+  const updated = updateUser(req.user.id, { plan: targetTier, tier: targetTier });
+  // Upgrade existing active user keys to target tier
   const keys = getApiKeysByUserId(req.user.id);
-  keys.forEach(k => k.tier = 'paid');
-  res.json({ success: true, message: 'Upgraded to OmniAPI Premium Plan (50,000 calls limit per key)!', user: updated });
+  keys.forEach(k => {
+    if (k.status === 'active') {
+      k.tier = targetTier;
+    }
+  });
+
+  res.json({
+    success: true,
+    message: `Successfully upgraded to ${targetTier.toUpperCase()} Tier (${callLimit.toLocaleString()} calls/mo per key, ${keyLimitStr} keys)!`,
+    user: updated
+  });
+});
+
+// Get Public System & API Gateway Operational Status
+app.get('/api/system/status', (req, res) => {
+  res.json({
+    status: 'operational',
+    uptime: '99.98%',
+    lastIncident: 'None reported (All systems healthy)',
+    updatedAt: new Date().toISOString(),
+    services: [
+      { name: 'Weather API Proxy Gateway', status: 'operational', latency: '24ms', region: 'ap-south-1 (Mumbai)' },
+      { name: 'Crypto & Finance Market Proxy', status: 'operational', latency: '31ms', region: 'ap-south-1 (Mumbai)' },
+      { name: 'AI Summarizer & Sentiment Engine', status: 'operational', latency: '48ms', region: 'us-east-1 (N. Virginia)' },
+      { name: 'IP Geolocation & City Metadata', status: 'operational', latency: '19ms', region: 'eu-central-1 (Frankfurt)' },
+      { name: 'OmniAPI Gateway Auth & Rate Limiter', status: 'operational', latency: '6ms', region: 'Global Edge' }
+    ]
+  });
 });
 
 // ==========================================

@@ -1,39 +1,61 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { User } from '../types.ts';
-import { User as UserIcon, Shield, Flame, Award, Key, Github, Lock, Check, X, Upload, Activity, RefreshCw, Eye, EyeOff, Calendar, LogOut, Code, ChevronRight, Terminal, Wand2, Rocket, Bot, Sparkles, Coffee, Cpu, Zap, Trophy } from 'lucide-react';
+import { User as UserIcon, Shield, Flame, Award, Key, Github, Lock, Check, X, Upload, Activity, RefreshCw, Eye, EyeOff, Calendar, LogOut, Code, ChevronRight, Terminal, Wand2, Rocket, Bot, Sparkles, Coffee, Cpu, Zap, Trophy, Copy } from 'lucide-react';
+
+export const PRESET_AVATAR_IMAGES: Record<string, string> = {
+  avatar_ninja: '/avatars/avatar_ninja.jpg',
+  avatar_wizard: '/avatars/avatar_wizard.jpg',
+  avatar_rocket: '/avatars/avatar_rocket.jpg',
+  avatar_cat: '/avatars/avatar_cat.jpg',
+  avatar_bot: '/avatars/avatar_bot.jpg',
+  avatar_owl: '/avatars/avatar_owl.jpg',
+  avatar_coffee: '/avatars/avatar_coffee.jpg',
+  avatar_bear: '/avatars/avatar_bear.jpg',
+  avatar_1: '/avatars/avatar_ninja.jpg',
+  avatar_2: '/avatars/avatar_wizard.jpg',
+  avatar_3: '/avatars/avatar_rocket.jpg',
+  avatar_4: '/avatars/avatar_cat.jpg',
+  avatar_5: '/avatars/avatar_bot.jpg',
+  avatar_6: '/avatars/avatar_owl.jpg',
+  avatar_7: '/avatars/avatar_coffee.jpg',
+  avatar_8: '/avatars/avatar_bear.jpg',
+};
 
 export const renderPresetAvatarIcon = (avatarId?: string, size = 20) => {
-  switch (avatarId) {
-    case 'avatar_ninja':
-      return <Terminal size={size} className="text-purple-300" />;
-    case 'avatar_wizard':
-      return <Wand2 size={size} className="text-amber-300" />;
-    case 'avatar_rocket':
-      return <Rocket size={size} className="text-rose-300" />;
-    case 'avatar_cat':
-      return <Bot size={size} className="text-pink-300" />;
-    case 'avatar_bot':
-      return <Cpu size={size} className="text-cyan-300" />;
-    case 'avatar_owl':
-      return <Sparkles size={size} className="text-emerald-300" />;
-    case 'avatar_coffee':
-      return <Coffee size={size} className="text-amber-400" />;
-    case 'avatar_bear':
-      return <Zap size={size} className="text-blue-300" />;
-    default:
-      return <UserIcon size={size} className="text-white" />;
+  if (!avatarId) {
+    return <UserIcon size={size} className="text-white" />;
   }
+  if (avatarId.startsWith('http://') || avatarId.startsWith('https://') || avatarId.startsWith('data:')) {
+    return (
+      <img
+        src={avatarId}
+        alt="Avatar"
+        style={{ width: `${size}px`, height: `${size}px` }}
+        className="rounded-full object-cover shadow-md border border-white/20"
+      />
+    );
+  }
+  const imgUrl = PRESET_AVATAR_IMAGES[avatarId] || PRESET_AVATAR_IMAGES['avatar_ninja'];
+  return (
+    <img
+      src={imgUrl}
+      alt={avatarId}
+      style={{ width: `${size}px`, height: `${size}px` }}
+      className="rounded-full object-cover shadow-md border border-white/20 ring-1 ring-white/10"
+    />
+  );
 };
 
 export const AVATAR_PRESETS = [
-  { id: 'avatar_ninja', name: 'Cyber Ninja', color: 'from-purple-500 to-indigo-600' },
-  { id: 'avatar_wizard', name: 'Code Wizard', color: 'from-amber-400 to-orange-600' },
-  { id: 'avatar_rocket', name: 'Launch Rocket', color: 'from-rose-500 to-red-600' },
-  { id: 'avatar_cat', name: 'Neon Cat', color: 'from-pink-500 to-purple-600' },
-  { id: 'avatar_bot', name: 'Pixel Bot', color: 'from-cyan-400 to-blue-600' },
-  { id: 'avatar_owl', name: 'Quantum Owl', color: 'from-emerald-400 to-teal-600' },
-  { id: 'avatar_coffee', name: 'Coffee Hacker', color: 'from-amber-600 to-yellow-700' },
-  { id: 'avatar_bear', name: 'Astro Bear', color: 'from-blue-500 to-indigo-700' },
+  { id: 'avatar_ninja', name: 'Cyber Ninja', image: '/avatars/avatar_ninja.jpg', color: 'from-purple-500 to-indigo-600' },
+  { id: 'avatar_wizard', name: 'Code Wizard', image: '/avatars/avatar_wizard.jpg', color: 'from-amber-400 to-orange-600' },
+  { id: 'avatar_rocket', name: 'Launch Rocket', image: '/avatars/avatar_rocket.jpg', color: 'from-rose-500 to-red-600' },
+  { id: 'avatar_cat', name: 'Neon Cat', image: '/avatars/avatar_cat.jpg', color: 'from-pink-500 to-purple-600' },
+  { id: 'avatar_bot', name: 'Pixel Bot', image: '/avatars/avatar_bot.jpg', color: 'from-cyan-400 to-blue-600' },
+  { id: 'avatar_owl', name: 'Quantum Owl', image: '/avatars/avatar_owl.jpg', color: 'from-emerald-400 to-teal-600' },
+  { id: 'avatar_coffee', name: 'Coffee Hacker', image: '/avatars/avatar_coffee.jpg', color: 'from-amber-600 to-yellow-700' },
+  { id: 'avatar_bear', name: 'Astro Bear', image: '/avatars/avatar_bear.jpg', color: 'from-blue-500 to-indigo-700' },
 ];
 
 interface UserProfileModalProps {
@@ -60,10 +82,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     };
   }, []);
 
-  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'streaks'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'keys' | 'security' | 'streaks'>('profile');
   const [selectedAvatar, setSelectedAvatar] = useState<string>(user.avatar || 'avatar_ninja');
   const [customAvatarUrl, setCustomAvatarUrl] = useState<string>('');
   const [name, setName] = useState<string>(user.name || '');
+
+  // API Keys & Analytics state
+  const [userKeys, setUserKeys] = useState<any[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState<boolean>(false);
+  const [newKeyName, setNewKeyName] = useState<string>('');
+  const [keyErrorMsg, setKeyErrorMsg] = useState<string | null>(null);
+  const [keySuccessMsg, setKeySuccessMsg] = useState<string | null>(null);
+  const [visibleKeyIds, setVisibleKeyIds] = useState<{ [id: string]: boolean }>({});
 
   // Password fields with Eye toggles
   const [currentPassword, setCurrentPassword] = useState('');
@@ -85,6 +115,22 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [streakBadges, setStreakBadges] = useState<string[]>(user.streakBadges || []);
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-07');
 
+  const fetchUserKeys = () => {
+    if (!token) return;
+    setLoadingKeys(true);
+    fetch('/api/user/keys', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.keys) {
+          setUserKeys(data.keys);
+        }
+        setLoadingKeys(false);
+      })
+      .catch(() => setLoadingKeys(false));
+  };
+
   useEffect(() => {
     // Fetch user activity & streak metrics
     if (token) {
@@ -100,8 +146,63 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           }
         })
         .catch(() => {});
+
+      fetchUserKeys();
     }
   }, [token]);
+
+  const handleGenerateKey = async () => {
+    setKeyErrorMsg(null);
+    setKeySuccessMsg(null);
+
+    if (!token) return;
+
+    try {
+      const res = await fetch('/api/user/keys/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ keyName: newKeyName || undefined })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setKeySuccessMsg(data.message || 'New API key generated successfully!');
+        setNewKeyName('');
+        fetchUserKeys();
+      } else {
+        setKeyErrorMsg(data.error || 'Failed to generate key.');
+      }
+    } catch (err) {
+      setKeyErrorMsg('Connection error during key generation.');
+    }
+  };
+
+  const handleRevokeKey = async (keyId: string) => {
+    if (!confirm('Are you sure you want to revoke this API key? Applications using it will lose access.')) return;
+    if (!token) return;
+
+    try {
+      const res = await fetch('/api/user/keys/revoke', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ keyId })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setKeySuccessMsg('API key revoked successfully.');
+        fetchUserKeys();
+      } else {
+        setKeyErrorMsg(data.error || 'Failed to revoke key.');
+      }
+    } catch (err) {
+      setKeyErrorMsg('Connection error during key revocation.');
+    }
+  };
 
   const handleSaveProfile = async () => {
     const finalAvatar = customAvatarUrl.trim() ? customAvatarUrl.trim() : selectedAvatar;
@@ -233,32 +334,30 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   const renderAvatarDisplay = (avId: string) => {
-    const preset = AVATAR_PRESETS.find(a => a.id === avId);
-    if (preset) {
-      return (
-        <div className={`w-16 h-16 rounded-full bg-gradient-to-tr ${preset.color} flex items-center justify-center shadow-lg border border-white/20`}>
-          {renderPresetAvatarIcon(avId, 28)}
-        </div>
-      );
-    }
-    if (avId.startsWith('http') || avId.startsWith('data:')) {
-      return <img src={avId} alt="Custom avatar" className="w-16 h-16 rounded-full object-cover border border-white/20 shadow-lg" />;
-    }
+    const imgUrl = avId.startsWith('http') || avId.startsWith('data:')
+      ? avId
+      : PRESET_AVATAR_IMAGES[avId] || PRESET_AVATAR_IMAGES['avatar_ninja'];
+
     return (
-      <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-600 flex items-center justify-center shadow-lg border border-white/20">
-        {renderPresetAvatarIcon(avId, 28)}
+      <div className="relative group shrink-0">
+        <img
+          src={imgUrl}
+          alt="Selected Avatar"
+          className="w-16 h-16 rounded-full object-cover border-2 border-indigo-500/80 shadow-xl shadow-purple-500/25 transition-transform duration-300 group-hover:scale-105"
+        />
+        <div className="absolute inset-0 rounded-full ring-2 ring-white/20 pointer-events-none" />
       </div>
     );
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain custom-scrollbar bg-black/80 backdrop-blur-md flex justify-center items-start py-8 md:py-12 px-4 sm:px-6"
+      className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain custom-scrollbar bg-black/95 backdrop-blur-xl flex justify-center items-start py-8 md:py-12 px-4 sm:px-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="liquid-glass max-w-2xl w-full rounded-2xl p-6 sm:p-8 relative border border-white/10 dark:border-white/10 light:border-slate-200 shadow-2xl z-10 my-auto">
+      <div className="liquid-glass bg-zinc-950/95 max-w-2xl w-full rounded-2xl p-6 sm:p-8 relative border border-white/15 shadow-2xl z-[101] my-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-6 border-b border-white/10 mb-6">
           <div className="flex items-center gap-4">
@@ -309,18 +408,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-3">
+        <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-3 overflow-x-auto custom-scrollbar">
           <button
             onClick={() => setActiveTab('profile')}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'profile' ? 'bg-white/20 text-white shadow-md' : 'text-white/60 hover:text-white'
             }`}
           >
             <UserIcon size={14} /> Profile & Avatars
           </button>
           <button
+            onClick={() => setActiveTab('keys')}
+            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+              activeTab === 'keys' ? 'bg-white/20 text-white shadow-md' : 'text-white/60 hover:text-white'
+            }`}
+          >
+            <Key size={14} className="text-indigo-400" /> API Keys & Analytics
+          </button>
+          <button
             onClick={() => setActiveTab('streaks')}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'streaks' ? 'bg-white/20 text-white shadow-md' : 'text-white/60 hover:text-white'
             }`}
           >
@@ -328,7 +435,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('security')}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === 'security' ? 'bg-white/20 text-white shadow-md' : 'text-white/60 hover:text-white'
             }`}
           >
@@ -350,21 +457,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-white/70 block mb-2">Choose Your Playful Avatar</label>
-              <div className="grid grid-cols-4 gap-3 mb-4">
+              <label className="text-xs font-semibold text-white/90 block mb-2.5">Choose Realistic 3D Avatar</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
                 {AVATAR_PRESETS.map((av) => (
                   <button
                     key={av.id}
+                    type="button"
                     onClick={() => {
                       setSelectedAvatar(av.id);
                       setCustomAvatarUrl('');
                     }}
-                    className={`liquid-glass rounded-xl p-3 flex flex-col items-center gap-1.5 border transition-all cursor-pointer ${
-                      selectedAvatar === av.id ? 'border-indigo-400 bg-indigo-500/20 scale-105' : 'border-white/5 hover:border-white/20'
+                    className={`liquid-glass rounded-xl p-2.5 flex flex-col items-center gap-2 border transition-all cursor-pointer ${
+                      selectedAvatar === av.id
+                        ? 'border-indigo-400 bg-indigo-500/25 scale-105 ring-2 ring-indigo-500/40 shadow-lg shadow-indigo-500/20'
+                        : 'border-white/10 hover:border-white/30 hover:bg-white/5'
                     }`}
                   >
-                    <div className="p-1 rounded-full bg-white/10">{renderPresetAvatarIcon(av.id, 20)}</div>
-                    <span className="text-[10px] text-white/70 font-medium">{av.name}</span>
+                    <div className="relative w-12 h-12 rounded-full overflow-hidden border border-white/20 shadow-md">
+                      <img src={av.image} alt={av.name} className="w-full h-full object-cover" />
+                    </div>
+                    <span className="text-[11px] text-white/90 font-medium tracking-tight text-center leading-none">{av.name}</span>
                   </button>
                 ))}
               </div>
@@ -432,7 +544,258 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
         )}
 
-        {/* TAB 2: Automatic System API Streaks, Month Selector & Heatmap */}
+        {/* TAB 2: API Keys & Dashboard Analytics */}
+        {activeTab === 'keys' && (
+          <div className="space-y-6">
+            {/* Quota & Tier Status Header */}
+            <div className="liquid-glass rounded-xl p-5 border border-indigo-500/20 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-white font-bold text-lg">
+                    {user.tier === 'master' || user.plan === 'paid' ? 'Master Key Tier' : (user.tier === 'pro' ? 'Pro Key Tier' : 'Starter Key Tier')}
+                  </span>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                    user.tier === 'master' || user.plan === 'paid' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : (user.tier === 'pro' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-white/10 text-white/70 border border-white/20')
+                  }`}>
+                    {user.tier === 'master' || user.plan === 'paid' ? '50k calls/mo' : (user.tier === 'pro' ? '15k calls/mo' : '1k calls/mo')}
+                  </span>
+                </div>
+                <div className="text-xs text-white/60">
+                  Active Keys: <strong className="text-white">{userKeys.filter(k => k.status === 'active').length}</strong> / {user.tier === 'master' || user.plan === 'paid' ? 'Unlimited' : (user.tier === 'pro' ? '5 max' : '1 max')}
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  onClose();
+                  const el = document.getElementById('pricing-section');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="bg-white text-black font-semibold text-xs rounded-full px-4 py-2 hover:bg-white/90 transition-colors cursor-pointer shrink-0 shadow-md"
+              >
+                Upgrade Tier Limits
+              </button>
+            </div>
+
+            {/* Generate Key Input Box */}
+            <div className="liquid-glass rounded-xl p-4 border border-white/10 space-y-3">
+              <label className="text-xs font-semibold text-white flex items-center gap-2">
+                <Key size={14} className="text-indigo-400" /> Generate New Gateway API Key
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="Key label e.g. 'Production App' or 'Mobile Test'"
+                  className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-indigo-400"
+                />
+                <button
+                  onClick={handleGenerateKey}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl px-4 py-2 transition-colors cursor-pointer shadow-md"
+                >
+                  Generate Key
+                </button>
+              </div>
+
+              {keyErrorMsg && <div className="text-xs text-rose-400 bg-rose-500/10 p-2.5 rounded-lg border border-rose-500/20">{keyErrorMsg}</div>}
+              {keySuccessMsg && <div className="text-xs text-emerald-400 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/20">{keySuccessMsg}</div>}
+            </div>
+
+            {/* Keys List or Empty State */}
+            {userKeys.filter(k => k.status === 'active').length === 0 ? (
+              /* EMPTY STATE FOR BRAND NEW USERS */
+              <div className="liquid-glass rounded-2xl p-8 border border-white/10 text-center space-y-4 my-4">
+                <div className="w-14 h-14 rounded-full bg-indigo-500/20 text-indigo-300 mx-auto flex items-center justify-center border border-indigo-500/30">
+                  <Key size={26} />
+                </div>
+                <h4 className="text-white font-semibold text-lg">No API Keys Generated Yet</h4>
+                <p className="text-white/60 text-xs max-w-md mx-auto leading-relaxed">
+                  You haven't generated any active gateway keys yet. Generate your first API key to start authenticating requests to live Weather, Crypto, and AI endpoints!
+                </p>
+                <button
+                  onClick={handleGenerateKey}
+                  className="bg-white hover:bg-white/90 text-black font-semibold text-xs rounded-full px-6 py-2.5 transition-all cursor-pointer shadow-lg inline-flex items-center gap-2"
+                >
+                  <Key size={14} /> Generate Your First API Key
+                </button>
+              </div>
+            ) : (
+              /* ACTIVE KEYS LIST */
+              <div className="space-y-3">
+                {/* Non-Premium Notice Banner */}
+                {!(user.plan === 'pro' || user.plan === 'master' || user.plan === 'paid' || user.tier === 'pro' || user.tier === 'master' || user.tier === 'paid' || user.isFounder || user.isAdmin) && (
+                  <div className="liquid-glass rounded-xl p-4 border border-amber-500/30 bg-amber-500/10 flex items-start gap-3">
+                    <Lock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <h5 className="text-white font-semibold text-xs flex items-center gap-2">
+                        API Key Unmasking Locked (Starter Plan)
+                      </h5>
+                      <p className="text-amber-200/80 text-[11px] leading-relaxed">
+                        Full production API keys are hidden for Starter accounts. Upgrade to a <strong>Pro</strong> or <strong>Master</strong> plan to reveal, unmask, and copy full API keys for your applications.
+                      </p>
+                      <button
+                        onClick={() => {
+                          onClose();
+                          const el = document.getElementById('pricing-section');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline mt-1 block cursor-pointer"
+                      >
+                        Upgrade to Premium now →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="text-xs font-semibold text-white/70 uppercase tracking-wider flex items-center justify-between">
+                  <span>Your Active Gateway Keys</span>
+                  <span>{userKeys.filter(k => k.status === 'active').length} Keys Active</span>
+                </div>
+
+                {userKeys.filter(k => k.status === 'active').map((keyRecord) => {
+                  const isVisible = visibleKeyIds[keyRecord.id];
+                  const isPremiumUser = user.plan === 'pro' || user.plan === 'master' || user.plan === 'paid' || user.tier === 'pro' || user.tier === 'master' || user.tier === 'paid' || user.isFounder || user.isAdmin;
+
+                  return (
+                    <div key={keyRecord.id} className="liquid-glass rounded-xl p-4 border border-white/10 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-white text-sm">{keyRecord.name}</span>
+                          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-white/10 text-white/70">
+                            {keyRecord.tier}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-white/50">
+                          <span>{keyRecord.usageCount} calls used</span>
+                          <button
+                            onClick={() => handleRevokeKey(keyRecord.id)}
+                            className="text-rose-400 hover:text-rose-300 text-xs font-medium ml-2 cursor-pointer"
+                          >
+                            Revoke
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="bg-black/70 rounded-lg p-2.5 font-mono text-xs text-indigo-300 flex items-center justify-between border border-white/5">
+                        <span className="truncate max-w-[280px] sm:max-w-[380px]">
+                          {isPremiumUser
+                            ? (isVisible ? keyRecord.token : `${keyRecord.token.substring(0, 15)}••••••••••••••••`)
+                            : 'omni_live_••••••••••••••••••••••••'}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {isPremiumUser ? (
+                            <>
+                              <button
+                                onClick={() => setVisibleKeyIds({ ...visibleKeyIds, [keyRecord.id]: !isVisible })}
+                                className="text-white/60 hover:text-white p-1 cursor-pointer"
+                                title={isVisible ? 'Hide Key' : 'Reveal Key'}
+                              >
+                                {isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                              </button>
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(keyRecord.token);
+                                  alert('API Token copied to clipboard!');
+                                }}
+                                className="text-white/60 hover:text-white p-1 cursor-pointer"
+                                title="Copy Key"
+                              >
+                                <Copy size={14} />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                onClose();
+                                const el = document.getElementById('pricing-section');
+                                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                              }}
+                              className="text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <Lock size={12} /> Unlock Key
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+            )}
+
+            {/* DASHBOARD ANALYTICS CHART VIEW */}
+            <div className="liquid-glass rounded-xl p-5 border border-white/10 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold text-white flex items-center gap-2">
+                  <Activity size={16} className="text-indigo-400" />
+                  Calls-Over-Time Analytics (Last 7 Days)
+                </div>
+                <span className="text-[10px] text-emerald-400 font-mono">Live Gateway Logs</span>
+              </div>
+
+              {/* Visual SVG / CSS Bar Chart */}
+              <div className="h-32 flex items-end justify-between gap-3 pt-6 pb-2 px-2 bg-black/40 rounded-xl border border-white/5">
+                {[
+                  { day: 'Mon', count: 120, label: '120 req' },
+                  { day: 'Tue', count: 240, label: '240 req' },
+                  { day: 'Wed', count: 180, label: '180 req' },
+                  { day: 'Thu', count: 320, label: '320 req' },
+                  { day: 'Fri', count: 450, label: '450 req' },
+                  { day: 'Sat', count: 290, label: '290 req' },
+                  { day: 'Today', count: 580, label: '580 req' }
+                ].map((d, i) => {
+                  const heightPercent = Math.min((d.count / 600) * 100, 100);
+                  return (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+                      <div className="text-[9px] font-mono text-white/40 group-hover:text-white transition-colors">{d.count}</div>
+                      <div
+                        style={{ height: `${heightPercent}%` }}
+                        className={`w-full max-w-[28px] rounded-t-md transition-all duration-300 group-hover:brightness-125 ${
+                          i === 6 ? 'bg-gradient-to-t from-indigo-500 to-purple-400 shadow-lg shadow-indigo-500/30' : 'bg-white/20'
+                        }`}
+                      />
+                      <div className="text-[10px] text-white/60 font-medium">{d.day}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Category Breakdown Progress Bars */}
+              <div className="space-y-2 pt-2">
+                <div className="text-[11px] font-semibold text-white/70">Category Traffic Distribution</div>
+                <div className="space-y-1.5 text-xs text-white/80">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-indigo-400" /> Realtime Weather API</span>
+                    <span className="font-mono text-white/60">42% (750 calls)</span>
+                  </div>
+                  <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-indigo-400 h-full w-[42%]" />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-purple-400" /> Crypto Market Feed API</span>
+                    <span className="font-mono text-white/60">31% (560 calls)</span>
+                  </div>
+                  <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-purple-400 h-full w-[31%]" />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-emerald-400" /> AI Text Summarizer API</span>
+                    <span className="font-mono text-white/60">18% (320 calls)</span>
+                  </div>
+                  <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-emerald-400 h-full w-[18%]" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: Automatic System API Streaks, Month Selector & Heatmap */}
         {activeTab === 'streaks' && (
           <div className="space-y-6">
             {/* Streak Counter Header Card with System Auto Detection Info */}
@@ -664,6 +1027,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -9,46 +9,56 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ onClose }) => {
   const timeline = [
     {
       period: '2023',
-      title: 'The Problem',
+      title: 'The Spark',
       icon: <AlertTriangle size={18} className="text-amber-400" />,
       content:
-        'Two students, buried in coursework, hit the same wall over and over: every project needed an API key, and every API key meant lost hours across scattered docs and rate-limit surprises. What should\'ve taken minutes was eating entire evenings.',
+        'Arghadeep Nandi and Rohit, two fullstack developers working on side projects, hit the same wall: every build needed an API key, and every key meant lost hours across scattered docs and rate-limit traps.',
     },
     {
       period: 'Early builds',
-      title: 'The First Fix',
+      title: 'The 2-Person Build',
       icon: <Wrench size={18} className="text-indigo-400" />,
       content:
-        'What started as a weekend fix for ourselves turned into something bigger. We began building a single place to find and use API keys — no terminal, no research spiral, just access.',
+        'What started as a weekend fix between Arghadeep and Rohit turned into something bigger. As official co-founders, the two of us began architecting a single unified proxy gateway for Weather, Crypto, AI, and Geolocation APIs.',
     },
     {
       period: 'Testing',
-      title: 'Breaking It, Fixing It',
+      title: 'Breaking It, Refining It',
       icon: <Milestone size={18} className="text-purple-400" />,
       content:
-        'We tested early versions on classmates and fellow devs, broke things constantly, rewrote the architecture more than once, and kept only what actually made someone\'s life easier.',
+        'Arghadeep and Rohit tested early builds with fellow developers and classmates, iterated on multi-tier access control (Starter, Pro, Master), optimized edge latencies, and kept only what made development frictionless.',
     },
     {
       period: 'Today',
       title: 'Going Live',
       icon: <CheckCircle2 size={18} className="text-emerald-400" />,
       content:
-        'Keyra is what came out the other side — built by people who were exactly where you are now: staring at a blank terminal, just trying to get one API working.',
+        'Keyra is what came out the other side — founded and built by Arghadeep Nandi and Rohit who were in your shoes: staring at a blank editor, just wanting an API that works instantly.',
     },
     {
       period: 'Future',
       title: "What's Next",
       icon: <Rocket size={18} className="text-cyan-400" />,
       content:
-        'More APIs, better reliability, and a platform that keeps getting simpler, not more complicated. This is just the starting point.',
+        'Expanding category proxies, auto-failover routing, and building in the open. Arghadeep and Rohit are just getting started.',
     },
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={onClose} />
+  React.useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
 
-      <div className="liquid-glass max-w-3xl w-full rounded-2xl p-8 relative border border-white/10 shadow-2xl z-10 max-h-[85vh] overflow-y-auto">
+  return (
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain custom-scrollbar bg-black/95 backdrop-blur-xl flex justify-center items-center py-8 px-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="liquid-glass bg-zinc-950/95 max-w-3xl w-full rounded-2xl p-8 relative border border-white/15 shadow-2xl z-10 max-h-[85vh] overflow-y-auto my-auto">
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/10">
           <div className="flex items-center gap-3">
             <Milestone size={24} className="text-white" />

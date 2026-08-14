@@ -6,6 +6,7 @@ export interface User {
   githubProfile?: string;
   avatar?: string;
   plan?: string;
+  tier?: 'starter' | 'pro' | 'master' | 'free' | 'paid';
   isFounder?: boolean;
   isAdmin?: boolean;
   role?: string;
@@ -24,6 +25,18 @@ export interface User {
   }[];
 }
 
+export interface ApiKey {
+  id: string;
+  userId: string;
+  name: string;
+  token: string;
+  tier: 'starter' | 'pro' | 'master' | 'free' | 'paid';
+  status: 'active' | 'revoked';
+  usageCount: number;
+  createdAt: string;
+  lastUsed?: string;
+}
+
 export interface UserApiUsage {
   apiId: string;
   apiName: string;
@@ -40,7 +53,7 @@ export interface ApiEndpoint {
   image?: string;
   endpoint: string;
   method: string;
-  tier: 'free' | 'premium' | 'paid';
+  tier: 'free' | 'premium' | 'paid' | 'starter' | 'pro' | 'master';
   accuracy: string;
   latency: string;
   description: string;
@@ -52,3 +65,17 @@ export interface ApiEndpoint {
   }[];
 }
 
+export interface SystemServiceStatus {
+  name: string;
+  status: 'operational' | 'degraded' | 'maintenance';
+  latency: string;
+  region?: string;
+}
+
+export interface SystemStatusData {
+  status: string;
+  uptime: string;
+  lastIncident: string;
+  updatedAt: string;
+  services: SystemServiceStatus[];
+}

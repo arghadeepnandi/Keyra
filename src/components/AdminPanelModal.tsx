@@ -192,9 +192,9 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({ token, onClose
 
   const renderAvatar = (avatarId?: string) => {
     if (avatarId && (avatarId.startsWith('http') || avatarId.startsWith('data:'))) {
-      return <img src={avatarId} alt="User avatar" className="w-7 h-7 rounded-full object-cover" />;
+      return <img src={avatarId} alt="User avatar" className="w-7 h-7 rounded-full object-cover border border-white/20 shadow-sm" />;
     }
-    return renderPresetAvatarIcon(avatarId, 18);
+    return renderPresetAvatarIcon(avatarId, 24);
   };
 
   const renderProviderBadge = (provider: string, ghConnected: boolean) => {
@@ -235,12 +235,12 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({ token, onClose
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain custom-scrollbar bg-black/85 backdrop-blur-md flex justify-center items-start py-8 md:py-12 px-4 md:px-6"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain custom-scrollbar bg-black/95 backdrop-blur-xl flex justify-center items-start py-8 md:py-12 px-4 md:px-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="liquid-glass max-w-5xl w-full rounded-2xl p-6 md:p-8 relative border border-amber-500/20 shadow-2xl z-10 my-auto">
+      <div className="liquid-glass bg-zinc-950/95 max-w-5xl w-full rounded-2xl p-6 md:p-8 relative border border-amber-500/20 shadow-2xl z-10 my-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-6 border-b border-white/10 mb-6">
           <div className="flex items-center gap-3">
